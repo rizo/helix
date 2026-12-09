@@ -6,8 +6,9 @@
   test_router
   test_router_specialize
   test_cleanup
-  test_basic)
- (libraries helix signal stdweb html jx_jsoo)
+  test_basic
+  test_http)
+ (libraries helix signal stdweb html jx jx_jsoo)
  (modes js))
 
 (alias
@@ -26,4 +27,6 @@
   test_cleanup.bc.js
   test_cleanup.html
   test_basic.bc.js
-  test_basic.html))
+  test_basic.html
+  test_http.bc.js
+  test_http.html))
