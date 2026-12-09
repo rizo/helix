@@ -118,7 +118,6 @@ module Http : sig
     | Fetch_error of Jx.t  (** An error occurred during fetch request. *)
     | Unsuccessful of Stdweb.Fetch.Response.t  (** A non-200 response from the server. *)
     | Decoding_error of exn  (** Error when decoding payload. *)
-    | Handling_error of exn  (** Error when handling successful response payload. *)
 
   val string_of_error : error -> string
 

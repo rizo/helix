@@ -5,14 +5,12 @@ type error =
   | Fetch_error of Jx.t
   | Unsuccessful of Stdweb.Fetch.Response.t
   | Decoding_error of exn
-  | Handling_error of exn
 
 let string_of_error = function
   | Fetch_error _ -> "Fetch error"
   | Unsuccessful resp ->
     "Unsuccessful response: " ^ string_of_int (Stdweb.Fetch.Response.status resp)
   | Decoding_error _ -> "Decoding failed"
-  | Handling_error _ -> "Could not handle fetched payload"
 
 type nonrec 'a result = ('a, error) result
 type body = Stdweb.Fetch.Body.t
@@ -74,7 +72,9 @@ module Decoder = struct
   let map_json f = map f json
 end
 
-(* FIXME: prevent signal handler errors from being caught *)
+(* Emits in a promise of its own, out of reach of the request's [Promise.catch]. *)
+let emit s r = Promise.use (fun () -> Signal.emit (Some r) s) (Promise.resolve ())
+
 let request ?meth ?(headers = []) ?mode ?credentials
     ~encode:(content_type, to_body) ~decode ~url request_value =
   let headers =
@@ -90,11 +90,7 @@ let request ?meth ?(headers = []) ?mode ?credentials
            if Fetch.Response.ok response then
              decode response
              |> Promise.and_then (fun text ->
-                    let () =
-                      try Signal.emit (Some (Ok text)) s
-                      with exn ->
-                        Signal.emit (Some (Error (Handling_error exn))) s
-                    in
+                    emit s (Ok text);
                     Promise.resolve ()
                 )
              |> Promise.catch (fun err ->
@@ -102,7 +98,7 @@ let request ?meth ?(headers = []) ?mode ?credentials
                 )
            else
              let err = Error (Unsuccessful response) in
-             Signal.emit (Some err) s
+             emit s err
          in
          Promise.resolve ()
      )
